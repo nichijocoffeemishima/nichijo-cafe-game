@@ -854,6 +854,23 @@
       }
       .howto-btn:active { transform: scale(.97); }
       .howto-btn svg { flex: 0 0 auto; color: var(--accent); }
+      /* スタート画面：ゲーム説明とBGMオン/オフを横並びに（縦に伸ばさない） */
+      .start-sub-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .start-sub-actions .howto-btn { white-space: nowrap; padding: 11px 8px; gap: 6px; font-size: 15px; }
+      .bgm-start-btn { white-space: nowrap; }
+      .bgm-start-btn .bgm-state {
+        font-size: 12px; font-weight: 900; color: #fff; background: var(--ink-soft);
+        border-radius: 99px; padding: 2px 10px; line-height: 1.4;
+        white-space: nowrap; flex: 0 0 auto;
+      }
+      .bgm-start-btn.is-on {
+        border-color: var(--accent); color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+      }
+      .bgm-start-btn.is-on .bgm-state { background: var(--accent); }
+      /* ゲーム中のBGMボタン：オンのときだけ色づく */
+      .home-btn.is-on { color: var(--accent); border-color: var(--accent); }
+      .home-btn.is-off { opacity: .6; }
       .start-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
       .start-actions .big-btn, .start-actions .endless-btn {
         margin-top: 0; width: 100%; min-height: 56px; padding: 12px 6px;
@@ -1017,7 +1034,7 @@
           <span class="k">営業時間</span><span class="v"><span id="hudTime">90</span><span id="hudTimeUnit">秒</span></span>
           <div class="timebar"><i id="timeBar"></i></div>
         </div>
-        <button type="button" class="home-btn" id="bgmBtn" aria-label="BGMのオン・オフ" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>BGM オン</button>
+        <button type="button" class="home-btn is-off" id="bgmBtn" aria-label="コロブチカ風BGMのオン・オフ" aria-pressed="false"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>BGM オフ</button>
         <button type="button" class="home-btn" id="homeBtn" aria-label="スタート画面に戻る"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/></svg>スタートへ戻る</button>
       </div>
 
@@ -1254,10 +1271,16 @@
             <div class="sb-desc">ジンジャーの甘くスパイシーな香りに、ホイップとシナモン。くまさんビスケットをのせた、冬だけのごほうびラテです。ゲームでは8杯目から注文が入るかも！</div>
           </div>
         </div>
-        <button type="button" class="howto-btn" id="howtoBtn" aria-haspopup="dialog">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.6V14"/><circle cx="12" cy="17.4" r=".4" fill="currentColor"/></svg>
-          ゲーム説明
-        </button>
+        <div class="start-sub-actions">
+          <button type="button" class="howto-btn" id="howtoBtn" aria-haspopup="dialog">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.2 9.2A2.9 2.9 0 1 1 12 12.6V14"/><circle cx="12" cy="17.4" r=".4" fill="currentColor"/></svg>
+            ゲーム説明
+          </button>
+          <button type="button" class="howto-btn bgm-start-btn" id="startBgmBtn" aria-label="コロブチカ風BGMのオン・オフ" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            BGM<span class="bgm-state">オフ</span>
+          </button>
+        </div>
         <div class="start-actions">
           <button type="button" class="big-btn" id="startBtn">開店する</button>
           <button type="button" class="endless-btn" id="endlessBtn">エンドレスモード</button>
@@ -1622,14 +1645,16 @@
         beep(1567.98, 0.36, "sine", 0.05, 0.52);
       }
 
-      /* ---------------- BGM（通常：愉快なカフェBGM／夏川さん：ラスボスBGM） ----------------
-         Web Audioで小さなシーケンサーを回してループ再生する。効果音とは別系統（bgmGain経由）。 */
-      var bgmGain = null, bgmMode = null, bgmTimer = null, bgmStep = 0, bgmNextTime = 0, bgmMuted = false, noiseBuf = null;
+      /* ---------------- BGM（通常：コロブチカ風ピコピコ／夏川さん：ラスボスBGM） ----------------
+         Web Audioで小さなシーケンサーを回してループ再生する。外部音源ファイルは使わない。
+         効果音とは別系統（bgmGain経由）。自動再生はせず、初期状態はオフ。
+         スタート画面／ゲーム中のBGMボタンでオンにしたときだけ鳴る。 */
+      var bgmGain = null, bgmMode = null, bgmTimer = null, bgmStep = 0, bgmNextTime = 0, bgmOn = false, noiseBuf = null;
       function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
       function applyBgmGain() {
         if (!actx || !bgmGain) return;
         /* ラスボスBGMは通常BGMより音量を抑えめに（うるさくならないように） */
-        var target = (bgmMode && !bgmMuted) ? (bgmMode === "boss" ? 0.28 : 0.9) : 0;
+        var target = (bgmMode && bgmOn) ? (bgmMode === "boss" ? 0.28 : 0.85) : 0;
         bgmGain.gain.setTargetAtTime(target, actx.currentTime, 0.12);
       }
       function bgmTone(freq, t, dur, type, vol, slideTo) {
@@ -1640,6 +1665,23 @@
         if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(vol, t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(bgmGain);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      /* 矩形波のピコピコ音（コロブチカのメロディ用）：短いアタック→少し減衰して保持→短いリリース */
+      function bgmSquare(freq, t, dur, vol) {
+        if (!actx || !bgmGain) return;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = "square";
+        o.frequency.setValueAtTime(freq, t);
+        var rel = Math.min(0.035, dur * 0.25);
+        var decayEnd = t + Math.min(0.14, dur * 0.6);
+        var holdEnd = t + dur - rel;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(vol * 0.72, decayEnd);
+        g.gain.setValueAtTime(vol * 0.72, Math.max(decayEnd, holdEnd));
         g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
         o.connect(g); g.connect(bgmGain);
         o.start(t); o.stop(t + dur + 0.05);
@@ -1716,14 +1758,20 @@
         src.connect(f); f.connect(g); g.connect(bgmGain);
         src.start(t); src.stop(t + 0.15);
       }
-      /* 通常BGM：C→Am→F→Gの明るいアルペジオ（オルゴール風） */
+      /* 通常BGM：ロシア民謡「コロブチカ」のメロディを矩形波ピコピコ音でループ。
+         8分音符グリッド（1小節＝4ステップ、2/4拍子×16小節＝64ステップ）。
+         mel はMIDIノート番号、-1＝前の音を伸ばす、0＝休符。
+         bass は小節ごとの[ルート, 5度]（Am／E／Dm の進行に合わせた伴奏）。 */
       var BGM_NORMAL = {
-        stepDur: 60 / 116 / 2,
-        roots: [48, 45, 41, 43],
-        mel: [64, 67, 72, 67, 64, 67, 72, 76,
-              69, 72, 76, 72, 69, 72, 76, 81,
-              65, 69, 72, 69, 65, 69, 72, 77,
-              67, 71, 74, 71, 67, 71, 74, 79]
+        stepDur: 60 / 140 / 2,
+        mel: [76, -1, 71, 72,   74, -1, 72, 71,   69, -1, 69, 72,   76, -1, 74, 72,
+              71, -1, -1, 72,   74, -1, 76, -1,   72, -1, 69, -1,   69, -1, 0, 0,
+              74, -1, -1, 77,   81, -1, 79, 77,   76, -1, -1, 72,   76, -1, 74, 72,
+              71, -1, 71, 72,   74, -1, 76, -1,   72, -1, 69, -1,   69, -1, 0, 0],
+        bass: [[45, 52], [45, 52], [45, 52], [45, 52],
+               [40, 47], [40, 47], [45, 52], [45, 52],
+               [50, 45], [50, 45], [45, 52], [45, 52],
+               [40, 47], [40, 47], [45, 52], [45, 52]]
       };
       /* ラスボスBGM：ヘヴィメタル！Eマイナーの速いリフ＋パームミュート＋パワーコード＋ツーバス */
       var BGM_BOSS = {
@@ -1738,7 +1786,7 @@
       };
       function scheduleBgmStep(step, t) {
         var P = bgmMode === "boss" ? BGM_BOSS : BGM_NORMAL;
-        var bar = Math.floor(step / 8), s = step % 8, root = P.roots[bar];
+        var bar = Math.floor(step / 8), s = step % 8, root = P.roots ? P.roots[bar] : 0;
         var m = P.mel[step];
         if (bgmMode === "boss") {
           /* メタル編成：ツーバス気味のキック連打＋裏拍スネア＋歪みギター */
@@ -1756,10 +1804,17 @@
           }
           if (m) metalTone(mf(m), t, P.stepDur * 1.9, 0.036);
         } else {
-          if (m) bgmTone(mf(m), t, P.stepDur * 0.92, "triangle", 0.05);
-          if (s === 0) bgmTone(mf(root - 12), t, P.stepDur * 1.9, "sine", 0.075);
-          if (s === 4) bgmTone(mf(root - 5), t, P.stepDur * 1.7, "sine", 0.06);
-          if (s % 2 === 1) bgmHat(t, 0.012);
+          /* コロブチカ：メロディは矩形波、-1が続く分だけ音を伸ばす */
+          if (m > 0) {
+            var len = 1;
+            while (step + len < P.mel.length && P.mel[step + len] === -1) len++;
+            bgmSquare(mf(m), t, P.stepDur * len * 0.92, 0.052);
+          }
+          /* 伴奏ベース：4分音符ごとにルート→5度を三角波で（メロディより控えめに） */
+          if (step % 2 === 0) {
+            var bass = P.bass[Math.floor(step / 4)];
+            bgmTone(mf(step % 4 === 0 ? bass[0] : bass[1]), t, P.stepDur * 1.85, "triangle", 0.09);
+          }
         }
       }
       function bgmTick() {
@@ -1770,7 +1825,7 @@
         while (bgmNextTime < actx.currentTime + 0.35) {
           scheduleBgmStep(bgmStep, bgmNextTime);
           bgmNextTime += P.stepDur;
-          bgmStep = (bgmStep + 1) % 32;
+          bgmStep = (bgmStep + 1) % P.mel.length;
         }
       }
       function startBgm(mode) {
@@ -1782,8 +1837,9 @@
       }
       function setBgmMode(mode) {
         if (bgmMode === mode) return;
-        if (!bgmMode || !bgmTimer) { startBgm(mode); return; }
         bgmMode = mode; bgmStep = 0; bgmNextTime = 0;
+        /* BGMオフの間はシーケンサーを回さない（オンにしたときに今のモードで鳴り始める） */
+        if (bgmOn && !bgmTimer) { startBgm(mode); return; }
         applyBgmGain();
       }
       function stopBgm() {
@@ -1807,12 +1863,35 @@
         kickDrum(t + 0.42, 0.21);
         snareHit(t + 0.42, 0.085);
       }
+      var BGM_ICON = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      var BGM_ICON_LG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      /* スタート画面とゲーム中、両方のBGMボタンを同じ状態にそろえる */
       function updateBgmBtn() {
+        var label = bgmOn ? "オン" : "オフ";
         var b = $("bgmBtn");
-        if (!b) return;
-        b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>BGM ' + (bgmMuted ? "オフ" : "オン");
-        b.setAttribute("aria-pressed", bgmMuted ? "true" : "false");
-        b.style.opacity = bgmMuted ? ".55" : "";
+        if (b) {
+          b.innerHTML = BGM_ICON + "BGM " + label;
+          b.setAttribute("aria-pressed", bgmOn ? "true" : "false");
+          b.classList.toggle("is-on", bgmOn);
+          b.classList.toggle("is-off", !bgmOn);
+        }
+        var sb = $("startBgmBtn");
+        if (sb) {
+          sb.innerHTML = BGM_ICON_LG + 'BGM<span class="bgm-state">' + label + "</span>";
+          sb.setAttribute("aria-pressed", bgmOn ? "true" : "false");
+          sb.classList.toggle("is-on", bgmOn);
+        }
+      }
+      /* BGMのオン/オフ切り替え：オンにした瞬間から鳴り、オフで即座に止まる */
+      function toggleBgm() {
+        bgmOn = !bgmOn;
+        if (bgmOn) {
+          if (!bgmTimer) startBgm(bgmMode || "normal");
+          else { ensureAudio(); applyBgmGain(); }
+        } else {
+          applyBgmGain();
+        }
+        updateBgmBtn();
       }
 
       /* サンキュー音は高音固定：音程を変える設定はなし */
@@ -2493,7 +2572,13 @@
         if (els.clearOverlay) els.clearOverlay.classList.remove("show");
         hideBossCeleb();
         closeBossIntro();
-        startBgm("normal");
+        /* BGMはオンのときだけ鳴らす（オフなら自動再生しない） */
+        if (bgmOn) startBgm("normal");
+        else {
+          bgmMode = "normal"; bgmStep = 0; bgmNextTime = 0;
+          if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+          applyBgmGain();
+        }
         els.bubble.classList.remove("boss-angry");
         setButtonsEnabled(true);
         updatePaidBanner();
@@ -2508,7 +2593,8 @@
         hideBossCeleb();
         closeBossIntro();
         closeSecretHint();
-        stopBgm();
+        /* オンならスタート画面でもコロブチカが流れ続け、オフなら止まったまま */
+        if (bgmOn) startBgm("normal"); else stopBgm();
         if (S) S.running = false;
         setButtonsEnabled(false);
         refreshHintOff();
@@ -2745,12 +2831,10 @@
       els.bossIntroOverlay.addEventListener("click", function (e) {
         if (e.target === els.bossIntroOverlay) closeBossIntro();
       });
-      /* BGMのオン・オフ切り替え */
-      $("bgmBtn").addEventListener("click", function () {
-        bgmMuted = !bgmMuted;
-        applyBgmGain();
-        updateBgmBtn();
-      });
+      /* BGMのオン・オフ切り替え（スタート画面／ゲーム中どちらからでも） */
+      $("bgmBtn").addEventListener("click", toggleBgm);
+      $("startBgmBtn").addEventListener("click", toggleBgm);
+      updateBgmBtn();
 
       document.addEventListener("keydown", function (e) {
         if (howtoOpen) {
